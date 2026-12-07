@@ -60,6 +60,7 @@ jobs:
       - name: Test read-only firmware inspector
         run: |
           set -euo pipefail
+          python3 -m py_compile device/firmware_inspect.py device/test_firmware_inspect.py
           python3 -m unittest discover -s device -p 'test_*.py' -v
           python3 device/firmware_inspect.py --help
 

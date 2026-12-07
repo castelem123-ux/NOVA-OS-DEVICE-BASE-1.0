@@ -26,7 +26,7 @@ Copy this file to a private working record and fill it using the exact SM-A047F 
 Run the read-only tool against a directory of files already extracted on a trusted computer:
 
 ```sh
-python3 tools/firmware_inspect.py /path/to/extracted-firmware --output /path/outside/extracted-firmware/nova-firmware-inventory.json
+python3 device/firmware_inspect.py /path/to/extracted-firmware --output /path/outside/extracted-firmware/nova-firmware-inventory.json
 ```
 
 Attach or paste the generated JSON report for review. The tool only inventories files, calculates SHA-256 hashes and identifies basic signatures. It does not validate Samsung firmware authenticity, fully parse boot images, extract partitions or prove compatibility.

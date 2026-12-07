@@ -1,0 +1,27 @@
+{
+  "project": "NOVA OS",
+  "release": "1.0 GENESIS",
+  "stage": "DEVICE BASE RESEARCH",
+  "device": {
+    "manufacturer": "Samsung",
+    "marketing_name": "Galaxy A04s",
+    "model": "SM-A047F/DSN",
+    "codename": "a04s",
+    "soc": "Exynos 850",
+    "architecture": "arm64",
+    "ram_mb_user_reported": 3072,
+    "display": "720x1600"
+  },
+  "installed_firmware": {
+    "android": "14",
+    "build": "UP1A.231005.007.A047FXXSGEZH2",
+    "baseband": "A047FXXSGEZH1",
+    "kernel": "4.19.198-28701120-abA047FXXSGEZH2",
+    "selinux": "Enforcing",
+    "knox": "3.10"
+  },
+  "candidate_kernel_source": "https://github.com/ravindu644/android_kernel_a047f_eur",
+  "candidate_source_verified_for_exact_firmware": false,
+  "bootable_image_created": false,
+  "flashable": false
+}

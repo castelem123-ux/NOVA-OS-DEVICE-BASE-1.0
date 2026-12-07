@@ -1,0 +1,11 @@
+Candidate kernel source:
+https://github.com/ravindu644/android_kernel_a047f_eur
+
+Target firmware:
+A047FXXSGEZH2
+Kernel reported by device:
+4.19.198-28701120-abA047FXXSGEZH2
+
+Status:
+SOURCE CANDIDATE ONLY — exact firmware compatibility not verified.
+No compiled kernel, boot.img, recovery.img, or flashable package is included.

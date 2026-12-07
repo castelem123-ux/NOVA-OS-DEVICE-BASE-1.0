@@ -1,0 +1,40 @@
+{
+  "project": "NOVA OS",
+  "release": "1.0 GENESIS",
+  "target": {
+    "manufacturer": "Samsung",
+    "model": "SM-A047F/DSN",
+    "codename": "a04s",
+    "soc": "Exynos 850",
+    "architecture": "arm64",
+    "firmware_build": "UP1A.231005.007.A047FXXSGEZH2",
+    "android_version": "14",
+    "kernel_release": "4.19.198-28701120-abA047FXXSGEZH2"
+  },
+  "milestones": {
+    "repository_integrity": "in_progress",
+    "firmware_evidence": "blocked",
+    "kernel_source_compatibility": "not_verified",
+    "android_platform_tree": "not_started",
+    "vendor_integration": "not_started",
+    "reproducible_build": "not_started",
+    "hardware_validation": "not_started",
+    "release": "not_started"
+  },
+  "safety": {
+    "bootloader_unlock_authorized": false,
+    "root_authorized": false,
+    "device_writes_authorized": false,
+    "flashable_artifact_exists": false,
+    "selinux_target": "Enforcing"
+  },
+  "candidate_kernel": {
+    "repository": "https://github.com/ravindu644/android_kernel_a047f_eur",
+    "branch": "sus",
+    "commit": "45ba5ede76bb5ba920445e410ba62344b1e9d878",
+    "archived": true,
+    "exact_firmware_compatibility": "not_verified",
+    "android_build_metadata": "Android 12",
+    "toolchain_metadata_discrepancy": true
+  }
+}

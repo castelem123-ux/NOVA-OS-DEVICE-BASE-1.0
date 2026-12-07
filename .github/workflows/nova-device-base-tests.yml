@@ -1,0 +1,110 @@
+name: NOVA OS Device Base Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  profile-validation:
+    name: Validate device profile and project structure
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout NOVA OS
+        uses: actions/checkout@v4
+
+      - name: Validate required files
+        run: |
+          set -euo pipefail
+          test -f README.md
+          test -f device/device.json
+          test -f device/source-manifest.txt
+          test -f docs/COMPATIBILITY-AUDIT.md
+          test -f docs/NEXT-STEPS.md
+
+      - name: Validate JSON and device identity
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          p = json.loads(Path("device/device.json").read_text(encoding="utf-8"))
+          assert p["project"] == "NOVA OS"
+          assert p["release"] == "1.0 GENESIS"
+          d = p["device"]
+          f = p["installed_firmware"]
+          assert d["manufacturer"] == "Samsung"
+          assert d["model"] == "SM-A047F/DSN"
+          assert d["codename"] == "a04s"
+          assert d["soc"] == "Exynos 850"
+          assert d["architecture"] == "arm64"
+          assert d["ram_mb_user_reported"] == 3072
+          assert f["android"] == "14"
+          assert f["build"] == "UP1A.231005.007.A047FXXSGEZH2"
+          assert f["baseband"] == "A047FXXSGEZH1"
+          assert f["kernel"] == "4.19.198-28701120-abA047FXXSGEZH2"
+          assert f["selinux"] == "Enforcing"
+          assert p["candidate_source_verified_for_exact_firmware"] is False
+          assert p["bootable_image_created"] is False
+          assert p["flashable"] is False
+          print("PASS: device profile matches recorded phone information.")
+          PY
+
+      - name: Ensure this repository does not claim to contain flashable firmware
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          p = json.loads(Path("device/device.json").read_text())
+          forbidden = {"boot.img", "recovery.img", "vendor_boot.img", "super.img"}
+          present = {x.name for x in Path(".").rglob("*") if x.is_file()}
+          assert not (forbidden & present), "Unexpected firmware image found; review manually."
+          assert p["bootable_image_created"] is False
+          assert p["flashable"] is False
+          print("PASS: repository is configuration/documentation only; no firmware image is claimed.")
+          PY
+
+  candidate-source-audit:
+    name: Inspect candidate kernel source (non-building)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout NOVA OS
+        uses: actions/checkout@v4
+
+      - name: Fetch candidate kernel source
+        run: |
+          set -euo pipefail
+          git clone --depth=1 https://github.com/ravindu644/android_kernel_a047f_eur.git kernel-source
+
+      - name: Inventory kernel version and A04s configs
+        run: |
+          set -euo pipefail
+          echo "Candidate repository HEAD:"
+          git -C kernel-source log -1 --format='%H %cs %s'
+          echo "Kernel Makefile version fields:"
+          grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL|EXTRAVERSION) =' kernel-source/Makefile || true
+          echo "A04s-related defconfig/device-tree candidates:"
+          find kernel-source/arch kernel-source/ -type f \
+            \( -iname '*a04s*defconfig' -o -iname '*a047f*' -o -iname '*a04s*.dts' -o -iname '*a04s*.dtsi' \) \
+            -print | head -200
+          echo "NOTE: inventory only. This does not prove firmware compatibility or produce a kernel."
+
+  workflow-safety:
+    name: Check workflow safety
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout NOVA OS
+        uses: actions/checkout@v4
+      - name: Ensure workflow contains no flashing commands
+        run: |
+          set -euo pipefail
+          if grep -RniE 'heimdall[[:space:]]+flash|odin|fastboot[[:space:]]+flash|adb[[:space:]]+sideload' .github/workflows; then
+            echo "Unsafe flashing command found in CI workflow."
+            exit 1
+          fi
+          echo "PASS: CI workflow does not flash or modify a phone."

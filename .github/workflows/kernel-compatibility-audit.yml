@@ -1,0 +1,67 @@
+name: NOVA OS Kernel Compatibility Audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "docs/KERNEL-COMPATIBILITY-AUDIT-1.0.md"
+      - ".github/workflows/kernel-compatibility-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-source-audit:
+    name: Inspect candidate source without building or flashing
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout NOVA OS audit instructions
+        uses: actions/checkout@v4
+
+      - name: Fetch pinned candidate source
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch sus https://github.com/ravindu644/android_kernel_a047f_eur.git candidate-kernel
+          git -C candidate-kernel rev-parse HEAD | tee candidate-commit.txt
+          test "$(cat candidate-commit.txt)" = "45ba5ede76bb5ba920445e410ba62344b1e9d878"
+
+      - name: Check kernel version, target defconfig and build metadata
+        run: |
+          set -euo pipefail
+          cd candidate-kernel
+          grep -q '^VERSION = 4$' Makefile
+          grep -q '^PATCHLEVEL = 19$' Makefile
+          grep -q '^SUBLEVEL = 198$' Makefile
+          test -f arch/arm64/configs/exynos850-a04sxx_defconfig
+          grep -q 'PLATFORM_VERSION=12' README_Kernel.txt
+          grep -q 'PLATFORM_VERSION=12' build.sh
+          grep -q 'ANDROID_MAJOR_VERSION=s' build.sh
+          grep -q 'CONFIG_CLANG_VERSION=110001' arch/arm64/configs/exynos850-a04sxx_defconfig
+          grep -q 'r383902' arch/arm64/configs/exynos850-a04sxx_defconfig
+          grep -q 'clang-r353983c' build.sh
+          {
+            echo "# Candidate kernel source inventory"
+            echo
+            echo "- Commit: $(git rev-parse HEAD)"
+            echo "- Kernel Makefile version: $(grep -E '^(VERSION|PATCHLEVEL|SUBLEVEL) =' Makefile | tr '\n' ' ')"
+            echo "- A04s defconfig: present"
+            echo "- Build guide Android target: $(grep -m1 'PLATFORM_VERSION=' README_Kernel.txt | tr -d ' ')"
+            echo "- Build script Android target: $(grep -m1 'PLATFORM_VERSION=' build.sh | tr -d ' ')"
+            echo "- Defconfig compiler metadata: $(grep -m1 '^# Compiler:' arch/arm64/configs/exynos850-a04sxx_defconfig)"
+            echo "- Build script Clang path: $(grep -m1 'BUILD_CC=' build.sh)"
+            echo
+            echo "## Device-tree candidates"
+            find arch/arm64/boot/dts -type f \( -iname '*a04*' -o -iname '*a047*' -o -iname '*exynos850*' \) -print 2>/dev/null | sort | head -200 || true
+            echo
+            echo "## Decision"
+            echo "Inventory only. Kernel version and defconfig are present, but Android 12 build metadata and the Clang revision discrepancy require resolution against the target Android 14 firmware. No compatibility claim is made."
+          } > ../kernel-source-inventory.md
+
+      - name: Upload audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: nova-kernel-source-inventory
+          path: |
+            kernel-source-inventory.md
+            candidate-commit.txt

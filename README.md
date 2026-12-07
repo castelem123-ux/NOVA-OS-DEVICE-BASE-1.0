@@ -42,3 +42,13 @@ Collect source metadata and compare:
 
 Only after this audit should a reproducible kernel build be attempted. Test first in a
 recoverable development workflow; do not flash unverified images.
+
+## Firmware evidence workflow
+
+The exact stock firmware package for the installed build is required before kernel/device compatibility can be assessed. Keep the archive and extracted proprietary images outside this repository. On a trusted computer, extract a local copy and run the read-only inventory tool:
+
+```sh
+python3 device/firmware_inspect.py /path/to/extracted-firmware --output /path/outside/extracted-firmware/nova-firmware-inventory.json
+```
+
+Review the generated JSON alongside [the firmware evidence template](docs/FIRMWARE-EVIDENCE-TEMPLATE.md). The inventory is preliminary evidence only; it does not authenticate Samsung packages or establish boot, vendor, AVB, or kernel compatibility. Current status remains **NOT VERIFIED** until the exact package and required interfaces are independently checked.

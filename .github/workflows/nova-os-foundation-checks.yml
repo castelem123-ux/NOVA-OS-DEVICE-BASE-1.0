@@ -24,10 +24,8 @@ jobs:
           python3 - <<'PY'
           import json
           from pathlib import Path
-
           device = json.loads(Path("device/device.json").read_text(encoding="utf-8"))
           status = json.loads(Path("device/porting-status.json").read_text(encoding="utf-8"))
-
           assert device["project"] == "NOVA OS"
           assert device["device"]["model"] == "SM-A047F/DSN"
           assert device["device"]["codename"] == "a04s"
@@ -42,13 +40,28 @@ jobs:
           print("PASS: NOVA OS device and porting metadata are consistent.")
           PY
 
-      - name: Check required engineering documents
+      - name: Check required engineering documents and tools
         run: |
           set -euo pipefail
-          for file in             README.md             docs/NOVA-OS-ARCHITECTURE-1.0.md             docs/DEVICE-PORTING-ROADMAP-1.0.md             docs/SECURITY-AND-RECOVERY-POLICY.md             docs/KERNEL-COMPATIBILITY-AUDIT-1.0.md             device/source-manifest.txt; do
+          for file in \
+            README.md \
+            docs/NOVA-OS-ARCHITECTURE-1.0.md \
+            docs/DEVICE-PORTING-ROADMAP-1.0.md \
+            docs/SECURITY-AND-RECOVERY-POLICY.md \
+            docs/KERNEL-COMPATIBILITY-AUDIT-1.0.md \
+            docs/FIRMWARE-EVIDENCE-TEMPLATE.md \
+            device/firmware_inspect.py \
+            device/test_firmware_inspect.py \
+            device/source-manifest.txt; do
             test -s "$file"
           done
-          echo "PASS: required engineering documents exist."
+          echo "PASS: required documents and tools exist."
+
+      - name: Test read-only firmware inspector
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s device -p 'test_*.py' -v
+          python3 device/firmware_inspect.py --help
 
       - name: Ensure no firmware image is misrepresented as a release
         run: |
@@ -56,11 +69,9 @@ jobs:
           python3 - <<'PY'
           import json
           from pathlib import Path
-
           status = json.loads(Path("device/porting-status.json").read_text(encoding="utf-8"))
-          forbidden_suffixes = {".img", ".tar", ".tar.md5", ".zip", ".bin"}
           firmware_names = {"boot.img", "recovery.img", "vendor_boot.img", "vbmeta.img", "super.img"}
-          present = [p for p in Path(".").rglob("*") if p.is_file() and (p.name in firmware_names)]
+          present = [p for p in Path(".").rglob("*") if p.is_file() and p.name in firmware_names]
           assert not present, f"Unexpected firmware image files: {present}"
           assert status["safety"]["flashable_artifact_exists"] is False
           print("PASS: no boot/recovery/vendor firmware images are present.")
